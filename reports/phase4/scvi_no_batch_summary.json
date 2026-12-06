@@ -1,0 +1,63 @@
+{
+  "phase": 4,
+  "experiment": "scvi_no_batch",
+  "input_shape": [
+    98382,
+    2000
+  ],
+  "latent_shape": [
+    98382,
+    10
+  ],
+  "batch_key": null,
+  "python": "3.13.18",
+  "packages": {
+    "anndata": "0.13.5",
+    "scanpy": "1.13.0",
+    "scvi-tools": "1.5.2",
+    "torch": "2.14.1+cpu",
+    "lightning": "2.6.6",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.6.1",
+    "igraph": "1.0.0",
+    "pynndescent": "0.7.0",
+    "umap-learn": "0.5.12"
+  },
+  "run": {
+    "seed": 42,
+    "layer": "counts",
+    "n_latent": 10,
+    "gene_likelihood": "nb",
+    "max_epochs": 100,
+    "train_size": 0.9,
+    "batch_size": 256,
+    "early_stopping_patience": 15,
+    "n_neighbors": 15,
+    "metric": "euclidean",
+    "neighbor_search": "pynndescent",
+    "leiden_resolution": 1.0,
+    "leiden_iterations": 2,
+    "umap_min_dist": 0.5,
+    "umap_spread": 1.0,
+    "umap_epochs": 200,
+    "gpu": "CPU",
+    "training_seconds": 2404.347757862,
+    "epochs_executed": 100,
+    "input_validation": {
+      "max_log_normalization_error": 5.588975842130139e-07,
+      "count_values_checked": 16100553
+    },
+    "clustering": {
+      "evaluated_cells": 98382,
+      "clusters": 51,
+      "ari": 0.21459053980217552,
+      "nmi": 0.6500449704703317
+    }
+  },
+  "outputs": {
+    "anndata": "data/processed/breast_cancer_scvi_no_batch.h5ad",
+    "model": "results/models/scvi_no_batch"
+  }
+}

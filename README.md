@@ -19,6 +19,7 @@ We study the Wu et al. (2021) breast cancer atlas to compare PCA, scVI and LDVAE
 - [01_data_exploration.ipynb](notebooks/01_data_exploration.ipynb): dataset structure, composition and quality control (QC).
 - [02_preprocessing.ipynb](notebooks/02_preprocessing.ipynb): filtering, normalization and highly variable gene (HVG) selection.
 - [03_pca_baseline.ipynb](notebooks/03_pca_baseline.ipynb): PCA, clustering and annotation agreement.
+- [04_scvi_no_batch.ipynb](notebooks/04_scvi_no_batch.ipynb): reference scVI model without patient-batch correction, training diagnostics and clustering evaluation.
 - `src/data_exploration.py`: expression-matrix inspection and cell QC.
 - `src/preprocessing.py`: gene-detection counts and input-validation helpers.
 - `src/evaluation.py`: ARI and NMI clustering scores.
@@ -26,6 +27,7 @@ We study the Wu et al. (2021) breast cancer atlas to compare PCA, scVI and LDVAE
 
 ### Results and project files
 
+- [Phase 4 report files](reports/phase4/): recorded run configuration, aggregate metrics, training history, cluster composition and figures.
 - `results/figures/`: exploration, preprocessing, PCA and scVI figures.
 - `results/metrics/`: CSV tables and JSON summaries with settings and results for each phase.
 - `results/models/pca_parameters.npz`: PCA components, gene means and explained variance.
@@ -62,9 +64,26 @@ We obtained **31 clusters, ARI 0.2746 and NMI 0.6709** against the major cell ty
 
 Leiden clusters the neighbour graph built from the ten PCs. ARI and NMI measure agreement with the provided annotations, while UMAP helps us inspect the representation visually. Since the nine reference types are broad, several clusters can correspond to the same cell type. We kept the settings fixed rather than adjusting them to improve the scores.
 
-## Phase 4 - scVI (planned)
+### Phase 4 - scVI without patient-batch correction (completed)
 
-We plan to train scVI on the preserved counts using a Negative Binomial likelihood. We will use CUDA if it is available and keep CPU execution possible. We will inspect the training history, extract a latent representation, and apply the same initial neighbour-graph, Leiden and ARI/NMI setup as our PCA baseline. We will save the trained model, embeddings and scores. This phase has not started.
+We fitted scVI with a negative binomial likelihood on the preserved counts for **98,382 cells and 2,000 genes**. The model learned a 10-dimensional representation. We used seed 42, a 90% cell-level training split, batches of 256 cells and a maximum of 100 epochs. The reference run completed all 100 epochs on a Colab CPU in 40.1 minutes. The validation ELBO loss fell from 706.93 to 568.87 and levelled off near the end.
+
+We compared Leiden clusters with the nine major cell-type annotations. Both representations used 15 neighbours and Leiden resolution 1.0.
+
+| Representation | Clusters | ARI | NMI |
+| --- | ---: | ---: | ---: |
+| PCA | 31 | 0.2746 | 0.6709 |
+| scVI without patient-batch correction | 51 | 0.2146 | 0.6500 |
+
+PCA agreed more closely with the broad cell-type labels in this run. In scVI, 49 of 51 clusters contained at least 90% of a single major cell type. Tumour epithelial cells were the majority in 17 clusters and T cells in 11, showing that several clusters can represent the same broad type. These are descriptive results for this atlas and configuration. Phase 5 will quantify patient mixing alongside cell-type preservation.
+
+#### Reproduce the Phase 4 tables and figures
+
+1. Open [04_scvi_no_batch.ipynb](notebooks/04_scvi_no_batch.ipynb) in Google Colab. Select a CPU runtime to match the reported run. The notebook also supports CUDA.
+2. Obtain the same `breast_cancer.h5ad` atlas file used in Phase 2. Upload it to `/content/data/breast_cancer.h5ad`, or use the notebook's Kaggle download if your account has access to that dataset. The notebook checks the file size and SHA-256 digest.
+3. Run the setup, input preparation, full training and evaluation cells. The three-epoch CPU test is optional. Evaluation writes the CSV and JSON files to `/content/mlhealth_phase4/results/metrics/` and the PNGs to `/content/mlhealth_phase4/results/figures/`.
+
+The reference environment and training settings are recorded in the [run summary](reports/phase4/scvi_no_batch_summary.json). The committed results include the [training history](reports/phase4/scvi_no_batch_training_history.csv), [training curve](reports/phase4/scvi_no_batch_training.png), [clustering metrics](reports/phase4/scvi_no_batch_clustering_metrics.csv), [cluster composition](reports/phase4/scvi_no_batch_cluster_celltype_counts.csv) and [UMAP panels](reports/phase4/scvi_no_batch_umap.png). The notebook's optional export cell packages the processed data, model and results for local use.
 
 ## Phase 5 - Patient integration (planned)
 
