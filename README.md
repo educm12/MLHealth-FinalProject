@@ -2,7 +2,15 @@
 
 We study the Wu et al. (2021) breast cancer atlas to compare PCA, scVI and LDVAE in terms of cell types, patient effects and interpretability. Our project uses Python and Jupyter notebooks, following Project 2 in `mlhc_projects.pdf`.
 
-**Phases 1-4 are completed.** We update this README after each phase.
+**Phases 1-5 are completed.** We update this README after each phase.
+
+## Research questions
+
+We address three questions from [Project 2](mlhc_projects.pdf#page=6).
+
+- **(a) Biology versus patient effects.** Phase 5 tests when treating patient as a batch helps compare shared immune states and when it risks removing malignant-cell differences.
+- **(b) Clustering in the latent space.** Phases 3 and 4 measure agreement with major cell types. Phase 6 tests whether unsupervised clustering also recovers finer cell states and tumour heterogeneity.
+- **(e) Generative checks.** Phase 9 compares how well negative binomial and zero-inflated negative binomial scVI reproduce gene-level count statistics.
 
 ## Files and outputs
 
@@ -13,6 +21,7 @@ We study the Wu et al. (2021) breast cancer atlas to compare PCA, scVI and LDVAE
 - `data/processed/breast_cancer_hvg.h5ad`: common model input; log-normalized expression in `X` and counts in `layers["counts"]`.
 - `data/processed/breast_cancer_pca.h5ad`: PCA scores, neighbour graph, UMAP and clusters.
 - `data/processed/breast_cancer_scvi_no_batch.h5ad`: scVI embeddings, graph, UMAP and clusters without patient correction.
+- `data/processed/breast_cancer_scvi_patient_batch.h5ad`: scVI embeddings, graph, UMAP and clusters with `donor_id` as a batch covariate.
 
 ### Notebooks and reusable code
 
@@ -20,6 +29,7 @@ We study the Wu et al. (2021) breast cancer atlas to compare PCA, scVI and LDVAE
 - [02_preprocessing.ipynb](notebooks/02_preprocessing.ipynb): filtering, normalization and highly variable gene (HVG) selection.
 - [03_pca_baseline.ipynb](notebooks/03_pca_baseline.ipynb): PCA, clustering and annotation agreement.
 - [04_scvi_no_batch.ipynb](notebooks/04_scvi_no_batch.ipynb): reference scVI model without patient-batch correction, training diagnostics and clustering evaluation.
+- [05_patient_integration.ipynb](notebooks/05_patient_integration.ipynb): donor-conditioned scVI and comparison of donor mixing and annotation preservation.
 - `src/data_exploration.py`: expression-matrix inspection and cell QC.
 - `src/preprocessing.py`: gene-detection counts and input-validation helpers.
 - `src/evaluation.py`: ARI and NMI clustering scores.
@@ -28,6 +38,7 @@ We study the Wu et al. (2021) breast cancer atlas to compare PCA, scVI and LDVAE
 ### Results and project files
 
 - [Phase 4 report files](reports/phase4/): recorded run configuration, aggregate metrics, training history, cluster composition and figures.
+- [Phase 5 report files](reports/phase5/): training history, donor mixing, annotation preservation, clustering agreement, UMAP panels and run settings.
 - `results/figures/`: exploration, preprocessing, PCA and scVI figures.
 - `results/metrics/`: CSV tables and JSON summaries with settings and results for each phase.
 - `results/models/pca_parameters.npz`: PCA components, gene means and explained variance.
@@ -77,6 +88,8 @@ We compared Leiden clusters with the nine major cell-type annotations. Both repr
 
 PCA agreed more closely with the broad cell-type labels in this run. In scVI, 49 of 51 clusters contained at least 90% of a single major cell type. Tumour epithelial cells were the majority in 17 clusters and T cells in 11, showing that several clusters can represent the same broad type. These are descriptive results for this atlas and configuration. Phase 5 will quantify patient mixing alongside cell-type preservation.
 
+This answers the major-cell-type part of question (b). Phase 6 will test whether the tumour epithelial clusters capture finer states.
+
 #### Reproduce the Phase 4 tables and figures
 
 1. Open [04_scvi_no_batch.ipynb](notebooks/04_scvi_no_batch.ipynb) in Google Colab. Select a CPU runtime to match the reported run. The notebook also supports CUDA.
@@ -85,13 +98,25 @@ PCA agreed more closely with the broad cell-type labels in this run. In scVI, 49
 
 The reference environment and training settings are recorded in the [run summary](reports/phase4/scvi_no_batch_summary.json). The committed results include the [training history](reports/phase4/scvi_no_batch_training_history.csv), [training curve](reports/phase4/scvi_no_batch_training.png), [clustering metrics](reports/phase4/scvi_no_batch_clustering_metrics.csv), [cluster composition](reports/phase4/scvi_no_batch_cluster_celltype_counts.csv) and [UMAP panels](reports/phase4/scvi_no_batch_umap.png). The notebook's optional export cell packages the processed data, model and results for local use.
 
-## Phase 5 - Patient integration (planned)
+## Phase 5 - Patient integration (completed)
 
-We plan to compare PCA, scVI without patient correction and scVI with `donor_id` as a batch variable. We will examine patient mixing together with cell-type preservation, considering malignant and immune cells separately where the annotations allow it. More patient mixing alone will not count as a better result, because some patient differences may be biological.
+To answer question (a), we compared PCA, scVI without correction and scVI with `donor_id` as a batch covariate on the same 98,382 cells and 2,000 genes. The donor-conditioned fit completed 100 epochs on a local GPU in 9.6 minutes. This comparison uses the local GPU fit of uncorrected scVI, which yielded 52 clusters, ARI 0.2251 and NMI 0.6526. The Phase 4 reference above uses the Colab CPU fit. Corrected scVI yielded 33 clusters, ARI 0.3083 and NMI 0.6942 against the nine major cell types. [Clustering metrics](reports/phase5/clustering_agreement.csv)
+
+**Immune cells.** Relative to uncorrected scVI, donor correction increased cross-donor mixing in all four immune compartments. The mixing ratio rose from 0.519 to 0.801 for T cells and from 0.529 to 0.760 for B cells, where 1 is the random reference within each compartment. Major immune-type neighbourhood enrichment stayed near 0.98. Fine B-cell annotation enrichment fell from 0.479 to 0.377. These results favour correction for comparing major immune types across patients, with a separate check when the analysis depends on fine B-cell states. [Donor mixing](reports/phase5/donor_mixing.csv) · [Annotation preservation](reports/phase5/label_preservation.csv)
+
+**Malignant cells.** The mixing ratio rose from 0.030 to 0.319. Across the malignant compartment, intrinsic-subtype enrichment fell from 0.751 to 0.648 and gene-module enrichment fell from 0.500 to 0.481. Within donors, subtype and module enrichment were slightly higher after correction. We retain uncorrected scVI for analyses of patient-associated tumour heterogeneity and use the corrected representation as a sensitivity check. All 26 donors appeared in a single technical batch apiece, with donor–batch NMI 0.905. This overlap limits attribution of the changes to technical handling or biology. [Comparison figure](reports/phase5/integration_comparison.png) · [Run summary](reports/phase5/summary.json)
+
+#### Reproduce the Phase 5 comparison
+
+Run [05_patient_integration.ipynb](notebooks/05_patient_integration.ipynb) from the project root or the notebooks folder with the saved Phase 2 HVG input and the Phase 3 and 4 AnnData files. The notebook checks cell and gene order, trains the donor-conditioned scVI model and writes the comparison under [`reports/phase5/`](reports/phase5/). It reuses the fitted model when the training settings and input fingerprint match.
+
+The [corrected UMAP](reports/phase5/umap_patient_batch.png) shows the same 30,000 cells coloured by major cell type, donor, Leiden cluster and clinical subtype. The donor panel complements the quantitative mixing results.
 
 ## Phase 6 - Clustering evaluation (planned)
 
-We plan to compare the saved representations with a shared evaluation protocol. We will examine ARI/NMI, cluster composition, contingency matrices and silhouette scores where they are appropriate. This will extend the initial PCA evaluation and help us understand which groups each model separates or mixes.
+To complete question (b), we will compare the saved representations using the same neighbour and Leiden settings. We will quantify agreement with major and finer author cell-type annotations using ARI, NMI and cluster composition. Within the annotated malignant epithelial compartment, we will rebuild the graph and cluster without using cell-state or subtype labels.
+
+After clustering, we will compare the tumour clusters with the authors' single-cell intrinsic subtype labels where those labels can be matched to the atlas. We will report label coverage and cluster composition by donor. Marker programmes and recurrence across patients will help us assess whether clusters capture shared states or mainly reflect individual tumours. The patient-level clinical subtype provides context for this analysis.
 
 ## Phase 7 - LDVAE interpretability (planned)
 
@@ -101,12 +126,16 @@ We plan to train LDVAE and inspect its linear decoder loadings. We will look at 
 
 We plan to complement the loading analysis with differential expression and, if needed, gene-set enrichment. We will compare suitable scVI and Wilcoxon analyses and look for evidence supporting the biological interpretation of the groups. We will account for patient dependence and avoid treating cells from one patient as independent biological replicates.
 
-## Phase 9 - Robustness (planned)
+## Phase 9 - Robustness and generative checks (planned)
 
 We plan to test a manageable set of changes to latent dimensions, HVG counts, random seeds, patient integration and Leiden resolution. We will report variability and discuss the sensitivity of our conclusions, including the uneven cell retention observed during QC. We will choose relevant experiments rather than running every possible combination.
+
+To answer question (e), we will fit scVI with negative binomial and zero-inflated negative binomial likelihoods on the same training cells and genes, keeping the other model settings fixed. For the same held-out cells from this atlas, we will draw posterior predictive count replicates and compare each gene's mean, variance and zero fraction with the observed counts. We will summarize errors and predictive intervals overall and by major cell type where sample sizes allow. We will report which statistics improve with zero inflation, where either likelihood fails, and whether the differences are consistent across replicates.
 
 ## Phase 10 - Final comparison (planned)
 
 We plan to bring together the saved results for PCA, scVI with and without integration, and LDVAE without retraining them. We will prepare figures, summaries and conclusions for our scientific poster, covering cell-type recovery, patient effects, interpretability and robustness. We will also discuss limitations and what these exploratory results can contribute to personalised oncology research.
+
+The poster and final comparison will summarize the evidence for questions (a), (b) and (e), including where patient correction helps, which tumour states the clusters recover, and which count statistics each likelihood captures.
 
 Patient-level clinical-subtype prediction remains an optional extension. If we explore it, we will split by patient and learn preprocessing and models within the training data, rather than reuse full-atlas features to report held-out performance.

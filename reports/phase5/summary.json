@@ -1,0 +1,73 @@
+{
+  "phase": 5,
+  "scope": "descriptive_full_atlas",
+  "cells": 98382,
+  "genes": 2000,
+  "input_validation": {
+    "max_log_normalization_error": 5.588975842130139e-07,
+    "zero_count_cells_in_hvg_panel": 0,
+    "count_values_checked": 16100553
+  },
+  "training": {
+    "fit": {
+      "layer": "counts",
+      "n_latent": 10,
+      "gene_likelihood": "nb",
+      "max_epochs": 100,
+      "train_size": 0.9,
+      "batch_size": 256,
+      "early_stopping_patience": 15,
+      "seed": 42,
+      "batch_key": "donor_id",
+      "input_sha256": "c3f0a4947b8b5091c64999085aeebdf267ed58bc45e5112eeebc420ae28c5725"
+    },
+    "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "seconds": 573.7684990999987,
+    "epochs": 100,
+    "software": {
+      "anndata": "0.13.4",
+      "scanpy": "1.12.6",
+      "scvi-tools": "1.5.2",
+      "torch": "2.7.1+cu126",
+      "lightning": "2.6.6"
+    },
+    "python": "3.12.1"
+  },
+  "baselines": {
+    "PCA": {
+      "path": "data/processed/breast_cancer_pca.h5ad",
+      "sha256": "6342893f75ab699035098af753634f3f11fd55fb67be8ee7e87c5b81be1c0c9d"
+    },
+    "scVI": {
+      "path": "data/processed/breast_cancer_scvi_no_batch.h5ad",
+      "sha256": "70ef38d4de57f4aed18fbedd9cb6d7b41d3d98c35e75d8fefa1e9a516dffc3a2",
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "epochs": 100
+    }
+  },
+  "graph": {
+    "n_neighbors": 15,
+    "metric": "euclidean",
+    "transformer": "pynndescent",
+    "leiden_resolution": 1.0,
+    "leiden_iterations": 2,
+    "umap_epochs": 200
+  },
+  "technical_batch_overlap": {
+    "donors": 26,
+    "technical_batches": 16,
+    "donors_in_one_technical_batch": 26,
+    "technical_batches_with_multiple_donors": 7,
+    "donor_technical_batch_nmi": 0.9047002625214593
+  },
+  "immune_major_types": [
+    "B-cells",
+    "T-cells",
+    "Myeloid",
+    "Plasma cells"
+  ],
+  "outputs": {
+    "anndata": "data/processed/breast_cancer_scvi_patient_batch.h5ad",
+    "model": "results/models/scvi_patient_batch"
+  }
+}
