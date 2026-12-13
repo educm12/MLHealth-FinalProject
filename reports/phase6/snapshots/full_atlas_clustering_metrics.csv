@@ -1,0 +1,7 @@
+representation,annotation,cells_evaluated,reference_labels,clusters,ARI,NMI
+PCA,celltype_major,98382,9,31,0.2856,0.6766
+PCA,celltype_subset,98382,49,31,0.3448,0.6347
+scVI,celltype_major,98382,9,50,0.2177,0.6509
+scVI,celltype_subset,98382,49,50,0.3303,0.6469
+scVI + donor,celltype_major,98382,9,31,0.3391,0.7051
+scVI + donor,celltype_subset,98382,49,31,0.4381,0.7070
