@@ -2,7 +2,7 @@
 
 We study the Wu et al. (2021) breast cancer atlas to compare PCA, scVI and LDVAE in terms of cell types, patient effects and interpretability. Our project uses Python and Jupyter notebooks, following Project 2 in `mlhc_projects.pdf`.
 
-**Phases 1–9 have run results.** The final comparison in Phase 10 is still planned.
+**Phases 1–9 have run results.** The [poster source map](#phase-10---final-comparison-and-poster) connects each panel to the results used in the draft.
 
 ## Research questions
 
@@ -29,7 +29,15 @@ In Windows PowerShell, create the environment with `py -3.12 -m venv .venv` and 
 
 ### Data
 
-The processed atlas is published with [Wu et al. (2021)](https://www.nature.com/articles/s41588-021-00911-1) and listed in the [authors' data catalogue](https://www.swarbricklab.com/data-and-code-access). For exact reproduction, obtain the team's reference `.h5ad` from a teammate or the existing private Kaggle dataset using your own access. Check that the copy is 847,792,908 bytes and has the SHA-256 below. Other releases of the atlas can differ in genes, annotations or layout. Git ignores the data and model directories.
+Download the processed atlas from [Wu et al. (2021)](https://www.nature.com/articles/s41588-021-00911-1) using the [pinned CELLxGENE download](https://datasets.cellxgene.cziscience.com/a9e2497a-0600-4bbd-8095-0e1271b10b1d.h5ad). This is the reference file used in our runs and can be downloaded without an account. Other versions of the atlas can differ in genes, annotations or layout.
+
+Save the file as `data/breast_cancer.h5ad` from the repository root. You can use your browser or run the following command (`curl.exe` in Windows PowerShell).
+
+```bash
+curl --fail --location --output data/breast_cancer.h5ad https://datasets.cellxgene.cziscience.com/a9e2497a-0600-4bbd-8095-0e1271b10b1d.h5ad
+```
+
+The file is 847,792,908 bytes. Check its SHA-256 with `shasum -a 256 data/breast_cancer.h5ad` on macOS, `sha256sum data/breast_cancer.h5ad` on Linux or `Get-FileHash data/breast_cancer.h5ad` in PowerShell. The result should match this value.
 
 ```text
 5a91ae49f317b3d693efb7837335338fed76a81684c890506f879735597dc9c2
@@ -75,6 +83,24 @@ The processed atlas is published with [Wu et al. (2021)](https://www.nature.com/
 
 The snapshots for phases 6–9 are selected displays recovered from the committed notebooks. CSV snapshots retain the precision displayed there. The complete machine-generated tables and figures are written by the notebooks.
 
+### Run the analysis from a clean checkout
+
+Set up the Python environment above, download the verified atlas and start Jupyter from the repository root. Run the linked notebooks from top to bottom in the order below. Use a copy of the repository for a fresh run because Phase 5 rewrites files under `reports/phase5/`. The tracked reports preserve the reference values used in the poster.
+
+| Notebook | Inputs from earlier steps | Main outputs |
+| --- | --- | --- |
+| [01 · Data exploration](notebooks/01_data_exploration.ipynb) | `data/breast_cancer.h5ad` | Atlas composition and QC in `results/metrics/` and `results/figures/`. |
+| [02 · Preprocessing](notebooks/02_preprocessing.ipynb) | `data/breast_cancer.h5ad` | `breast_cancer_filtered_counts.h5ad` and `breast_cancer_hvg.h5ad` in `data/processed/`. |
+| [03 · PCA baseline](notebooks/03_pca_baseline.ipynb) | Phase 2 HVG file | `data/processed/breast_cancer_pca.h5ad`, `results/models/pca_parameters.npz` and PCA tables and figures in `results/`. |
+| [04 · scVI without donor correction](notebooks/04_scvi_no_batch.ipynb) | Phase 2 HVG file. The final tumour analysis also compares PCA when the Phase 3 file is available. | `data/processed/breast_cancer_scvi_no_batch.h5ad`, `results/models/scvi_no_batch/` and reference metrics and figures in `results/`. See the Colab export instructions below. |
+| [05 · Patient integration](notebooks/05_patient_integration.ipynb) | Phase 2 HVG file and Phase 3 and 4 embeddings | `data/processed/breast_cancer_scvi_patient_batch.h5ad`, `results/models/scvi_patient_batch/` and integration tables and figures in `reports/phase5/`. |
+| [06 · Clustering evaluation](notebooks/06_clustering_evaluation.ipynb) | Phase 2 HVG file and Phase 3–5 embeddings | Atlas and tumour metrics, marker tables and UMAPs in `reports/phase6/`. |
+| [07 · LDVAE interpretability](notebooks/07_ldvae_interpretability.ipynb) | Phase 2 HVG file and Phase 3–5 embeddings. Use the Phase 3 PCA parameters for the loading comparisons. | LDVAE model, `data/processed/breast_cancer_ldvae.h5ad` and loading and association tables and figures in `reports/phase7/`. |
+| [08 · Biological analysis](notebooks/08_biological_analysis.ipynb) | Phase 2 HVG and full-count files, a matching scVI model from Phase 4 if available, and Phase 7 loadings for the optional cross-check | Marker recovery, donor-label permutations and other results in `reports/phase8/`. The notebook retrains scVI when a matching saved model is unavailable. |
+| [09 · Robustness and generative checks](notebooks/09_robustness_generative_checks_isolated.ipynb) | Phase 2 HVG file. Part A also uses the full-count and PCA files. | Grid and predictive-check outputs in `reports/phase9/`, with model and latent caches under `results/models/`. |
+
+Phases 1–3 run on CPU. The model notebooks select CUDA when available and can otherwise train on CPU. Phase 9 runs multiple models and can take several hours on CPU. To inspect the poster's reported values without training, use the [source map below](#phase-10---final-comparison-and-poster).
+
 ## Phases
 
 ### Phase 1 - Setup and data exploration (completed)
@@ -103,6 +129,8 @@ We fitted centered PCA without unit-variance scaling. The first **ten PCs explai
 
 We obtained **31 clusters, ARI 0.2746 and NMI 0.6709** against the major cell types. We saved the baseline and used UMAP for visualization. These scores describe the full atlas rather than prediction on new patients.
 
+In a clean checkout on macOS, the CPU rerun retained 98,382 cells and 2,000 HVGs and reproduced the reported explained variance to two decimal places. With Scanpy 1.12.6, PyNNDescent 0.8.0 and igraph 1.0.0, Leiden produced **33 clusters, ARI 0.2612 and NMI 0.6656**. The PCA notebook now records the platform and package versions in `results/metrics/pca_summary.json` alongside the settings and input hash. The poster uses the saved Phase 5 reference table.
+
 Leiden clusters the neighbour graph built from the ten PCs. ARI and NMI measure agreement with the provided annotations, while UMAP helps us inspect the representation visually. Since the nine reference types are broad, several clusters can correspond to the same cell type. We kept the settings fixed rather than adjusting them to improve the scores.
 
 ### Phase 4 - scVI without patient-batch correction (completed)
@@ -123,8 +151,9 @@ This answers the major-cell-type part of question (b). Phase 6 will test whether
 #### Reproduce the Phase 4 tables and figures
 
 1. Open [04_scvi_no_batch.ipynb](notebooks/04_scvi_no_batch.ipynb) in Google Colab. Select a CPU runtime to match the reported run. The notebook also supports CUDA.
-2. Prefer the already validated `breast_cancer_hvg.h5ad` from Phase 2. In Colab, place it at `/content/mlhealth_phase4/data/processed/breast_cancer_hvg.h5ad`. In Jupyter, put it in `data/processed/`. The notebook then skips Kaggle and full-atlas preprocessing. To build it from scratch, put the reference atlas at `/content/data/breast_cancer.h5ad` (Colab) or `data/breast_cancer.h5ad` (local). Kaggle download in Colab is optional and requires your own access. If the kernel exits during atlas preparation, retry with the preprocessed file in a fresh runtime.
-3. Run the setup, input preparation, full training and evaluation cells. The three-epoch CPU test is optional. Evaluation writes the CSV and JSON files to `/content/mlhealth_phase4/results/metrics/` and the PNGs to `/content/mlhealth_phase4/results/figures/`.
+2. Prefer the already validated `breast_cancer_hvg.h5ad` from Phase 2. In Colab, place it at `/content/mlhealth_phase4/data/processed/breast_cancer_hvg.h5ad`. In Jupyter, put it in `data/processed/`. The notebook then skips full-atlas preprocessing. To build it from scratch in Jupyter, use the public download in [Data](#data) and put the atlas at `data/breast_cancer.h5ad`. In Colab, the notebook downloads that same file automatically when `/content/data/breast_cancer.h5ad` is missing. If the kernel exits during atlas preparation, retry with the preprocessed file in a fresh runtime.
+3. Run the setup, input preparation, full training and evaluation cells. The three-epoch CPU test is optional. Evaluation writes the CSV and JSON files to `results/metrics/` and the PNGs to `results/figures/`, under `/content/mlhealth_phase4/` in Colab or under the repository root in Jupyter.
+4. To continue from Colab on your computer, set `EXPORT_RESULTS = True` in the export cell, download `mlhealth_phase4_results.zip` and extract it from the local repository root. Keep the `data/processed/` and `results/models/` paths in the archive so the later notebooks can find the embedding and trained model. To include PCA in the optional Phase 4 tumour analysis in Colab, first upload `breast_cancer_pca.h5ad` to `/content/mlhealth_phase4/data/processed/`.
 
 The reference environment and training settings are recorded in the [run summary](reports/phase4/scvi_no_batch_summary.json). The committed results include the [training history](reports/phase4/scvi_no_batch_training_history.csv), [training curve](reports/phase4/scvi_no_batch_training.png), [clustering metrics](reports/phase4/scvi_no_batch_clustering_metrics.csv), [cluster composition](reports/phase4/scvi_no_batch_cluster_celltype_counts.csv) and [UMAP panels](reports/phase4/scvi_no_batch_umap.png). The notebook's optional export cell packages the processed data, model and results for local use.
 
@@ -139,6 +168,8 @@ To answer question (a), we compared PCA, scVI without correction and scVI with `
 #### Reproduce the Phase 5 comparison
 
 Run [05_patient_integration.ipynb](notebooks/05_patient_integration.ipynb) from the project root or the notebooks folder with the saved Phase 2 HVG input and the Phase 3 and 4 AnnData files. The notebook checks cell and gene order, trains the donor-conditioned scVI model and writes the comparison under [`reports/phase5/`](reports/phase5/). It reuses the fitted model when the training settings and input fingerprint match.
+
+The poster uses the three rows in the committed Phase 5 comparison. That run used an NVIDIA RTX 3050 Laptop GPU for both scVI fits, with PyTorch 2.7.1 + CUDA 12.6 and scvi-tools 1.5.2. The [run summary](reports/phase5/summary.json) records the package versions, settings and file hashes. For a new GPU comparison, run Phase 4 on CUDA and use that output as the Phase 5 baseline. Using the Phase 4 CPU output produces a different valid comparison. Record the device and software and expect the fitted representations and clustering scores to vary across environments.
 
 The [corrected UMAP](reports/phase5/umap_patient_batch.png) shows the same 30,000 cells coloured by major cell type, donor, Leiden cluster and clinical subtype. The donor panel complements the quantitative mixing results.
 
@@ -226,11 +257,20 @@ Run [09_robustness_generative_checks_isolated.ipynb](notebooks/09_robustness_gen
 
 Use `reports/phase9/metrics/phase9_robustness_runs_current.csv` for the grid's current runs. The notebook keeps a separate cache of prior runs. Part A and Part B write separate summaries, `phase9_grid_summary.json` and `phase9_ppc_summary.json`, in the same metrics folder.
 
-## Phase 10 - Final comparison (planned)
+## Phase 10 - Final comparison and poster
 
-We plan to bring together the saved results for PCA, scVI with and without integration, and LDVAE without retraining them. We will prepare figures, summaries and conclusions for our scientific poster, covering cell-type recovery, patient effects, interpretability and robustness. We will also discuss limitations and what these exploratory results can contribute to personalised oncology research.
+The poster asks when correcting for patient effects helps in the breast cancer atlas. Use this table to check the displayed values against the saved runs or to regenerate them. Paths in the last column are relative to the repository root.
 
-The poster and final comparison will summarize the evidence for questions (a), (b) and (e), including where patient correction helps, which tumour states the clusters recover, and which count statistics each likelihood captures.
+| Poster panel | Check the reference result | Regenerate the result |
+| --- | --- | --- |
+| **Immune cells** | In [donor mixing](reports/phase5/donor_mixing.csv), select `T-cells` and read `mixing_ratio` for `scVI` and `scVI + donor` (0.52 → 0.80). In [annotation preservation](reports/phase5/label_preservation.csv), select `All immune` / `celltype_major` and read `same_label_enrichment` (about 0.98). | [Phase 5](notebooks/05_patient_integration.ipynb), section 5 computes the neighbour metrics. Section 6 saves the CSVs and `integration_comparison.png` in `reports/phase5/`. |
+| **Tumour cells** | In [annotation preservation](reports/phase5/label_preservation.csv), select `Cancer Epithelial` / `calls` and read `same_label_enrichment` (0.75 → 0.65). In [donor mixing](reports/phase5/donor_mixing.csv), read `mixing_ratio` for `Cancer Epithelial` (0.03 → 0.32). | [Phase 5](notebooks/05_patient_integration.ipynb), sections 5–6. Compare the same two scVI representations as in the immune panel. |
+| **Atlas and methods** | The saved summary in [Phase 2, section 5](notebooks/02_preprocessing.ipynb) gives the 98,382 retained cells and 2,000 HVGs. The [Phase 5 run summary](reports/phase5/summary.json) records the 26 donors, fit configuration and graph settings. | [Phase 2](notebooks/02_preprocessing.ipynb) writes the counts and HVG files. [Phase 5](notebooks/05_patient_integration.ipynb) writes the run summary. |
+| **Clustering agreement** | Read all three rows of the [Phase 5 table](reports/phase5/clustering_agreement.csv). For the tumour-only comparison, select `annotation = calls` in the [Phase 6 snapshot](reports/phase6/snapshots/tumour_annotation_metrics.csv) and read `NMI` for the two scVI runs (0.431 → 0.352). | [Phase 5](notebooks/05_patient_integration.ipynb) writes `reports/phase5/clustering_agreement.csv`. [Phase 6](notebooks/06_clustering_evaluation.ipynb) writes `reports/phase6/metrics/tumour_annotation_metrics.csv`. |
+| **LDVAE decoder loadings** | The saved outputs of [Phase 7](notebooks/07_ldvae_interpretability.ipynb), sections 4–5, give the positive weights for `Z_9` (ECSCR +1.93, EGFL7 +1.70, RAMP2 +1.68) and its endothelial association. The factor index refers to that fitted model. | [Phase 7](notebooks/07_ldvae_interpretability.ipynb) writes `ldvae_factor_top_genes.csv` and `ldvae_best_major_celltype_per_factor.csv` in `reports/phase7/metrics/`. Select `Z_9`, positive ranks 1–3 for the weights shown. |
+| **Donor-aware expression** | [Phase 8](notebooks/08_biological_analysis.ipynb), section 8, reports mean discoveries across ten random donor splits (814.3 for the cell-level test and 0.1 for pseudobulk). Section 4 shows that pseudobulk recovered four of six T-cell markers in the top 50. | [Phase 8](notebooks/08_biological_analysis.ipynb) writes `phase8_null_experiment.csv` and `phase8_control_recovery.csv` in `reports/phase8/metrics/`. Average the `Wilcoxon` and `Pseudobulk` columns of the null experiment. |
+| **Generative checks** | Average `delta_mae_zero` across the three rows in the [Phase 9 fold snapshot](reports/phase9/snapshots/predictive_checks_by_fold.csv) to obtain the change of −0.0045. The saved `All cells` table in [Phase 9, section 4.3](notebooks/09_robustness_generative_checks_isolated.ipynb) gives the 95% predictive-interval coverage for each fold and likelihood (8% for NB and 12% for ZINB, rounded fold means). | Run [Phase 9](notebooks/09_robustness_generative_checks_isolated.ipynb) with `RUN_GRID = False` and `RUN_PPC = True`. Filter `group = All cells` in `phase9_ppc_comparison.csv` and `phase9_ppc_summary.csv` under `reports/phase9/metrics/`. |
+| **Limits** | In the [Phase 5 run summary](reports/phase5/summary.json), `technical_batch_overlap.donor_technical_batch_nmi` is 0.905. [Phase 2](notebooks/02_preprocessing.ipynb), section 4, selects HVGs using the full atlas. | [Phase 5](notebooks/05_patient_integration.ipynb), section 6 measures overlap between `donor_id` and `batch_run`. |
 
 Patient-level clinical-subtype prediction remains an optional extension. If we explore it, we will split by patient and learn preprocessing and models within the training data, rather than reuse full-atlas features to report held-out performance.
 
