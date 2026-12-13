@@ -1,4 +1,4 @@
-# Direct dependencies for Phases 1–9. Use Python 3.12 and see README.md for setup.
+# Direct dependencies for Phases 1-10. Use Python 3.12 and see README.md for setup.
 # The reference runs record their exact installed versions in their summaries.
 numpy>=2,<3
 pandas>=2.2,<4

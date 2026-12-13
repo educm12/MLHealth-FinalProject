@@ -1,0 +1,9 @@
+figure.dpi: 110
+savefig.dpi: 160
+savefig.bbox: tight
+axes.spines.top: False
+axes.spines.right: False
+axes.titleweight: bold
+legend.frameon: False
+font.size: 10
+

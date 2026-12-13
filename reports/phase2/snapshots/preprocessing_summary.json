@@ -1,0 +1,38 @@
+{
+  "phase": 2,
+  "scope": "descriptive_transductive",
+  "seed": 42,
+  "python": "3.12.1",
+  "config": {
+    "min_genes": 200,
+    "min_counts": 500,
+    "max_percent_mito": 20.0,
+    "min_cells_per_gene": 3,
+    "target_sum": 10000,
+    "n_top_genes": 2000,
+    "hvg_flavor": "seurat",
+    "hvg_batch_key": "donor_id"
+  },
+  "input_sha256": "5a91ae49f317b3d693efb7837335338fed76a81684c890506f879735597dc9c2",
+  "count_source": "raw.X",
+  "input_cells": 100064,
+  "input_genes": 28523,
+  "retained_cells": 98382,
+  "removed_cells": 1682,
+  "retained_genes_before_hvg": 26669,
+  "removed_genes": 1854,
+  "selected_hvgs": 2000,
+  "mitochondrial_hvgs": 1,
+  "patients_retained": 26,
+  "major_cell_types_retained": 9,
+  "filter_failures_overlapping": {
+    "fail_min_genes": 0,
+    "fail_min_counts": 1657,
+    "fail_max_mito": 26,
+    "fail_invalid_qc": 0
+  },
+  "outputs": {
+    "complete_counts": "data/processed/breast_cancer_filtered_counts.h5ad",
+    "common_hvg_input": "data/processed/breast_cancer_hvg.h5ad"
+  }
+}

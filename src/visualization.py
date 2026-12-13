@@ -8,13 +8,18 @@ import pandas as pd
 
 def plot_categorical_embedding(embedding, labels, ax, title, axis_labels,
                                sample_indices):
-    """Plot one shared cell sample and keep colors consistent across embeddings."""
+    """Use the same cell sample and label colours in each embedding plot."""
     categories = pd.Categorical(labels)
     if (categories.codes < 0).any():
         raise ValueError("Embedding labels must not be missing.")
     n_groups = len(categories.categories)
-    cmap = plt.get_cmap("tab10" if n_groups <= 10 else
-                       "tab20" if n_groups <= 20 else "turbo", n_groups)
+    if n_groups <= 10:
+        palette = "tab10"
+    elif n_groups <= 20:
+        palette = "tab20"
+    else:
+        palette = "turbo"
+    cmap = plt.get_cmap(palette, n_groups)
     colors = cmap(np.arange(n_groups))
     coordinates = np.asarray(embedding)[sample_indices]
     ax.scatter(coordinates[:, 0], coordinates[:, 1], s=2, alpha=0.65,

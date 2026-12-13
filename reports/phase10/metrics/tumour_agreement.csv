@@ -1,0 +1,4 @@
+representation,calls,donor_id
+PCA,0.2133,0.5828
+scVI,0.2401,0.8188
+scVI + donor,0.1756,0.4367

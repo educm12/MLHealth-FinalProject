@@ -1,5 +1,4 @@
-"""Heavy steps of Phase 9. The notebook runs each one in its own Python process,
-so a crash or a memory leak cannot take the Jupyter kernel down."""
+"""Run Phase 9 training and predictive checks outside the Jupyter kernel."""
 import gc
 import hashlib
 import json
@@ -10,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from time import perf_counter
 
-# Configure threads inside the worker process, before importing numerical libraries.
+# Set the thread limits before NumPy and its dependencies load.
 if __name__ == "__main__":
     thread_count = int(os.environ.get("PHASE9_THREADS", "1"))
     if thread_count < 1:
@@ -134,19 +133,19 @@ def part_signature():
 
 
 def assign_donor_folds(donor_sizes, n_folds, seed):
+    """Keep donors intact and balance the total number of cells per fold."""
     rng = np.random.default_rng(seed)
     donors = np.array(donor_sizes.index)
     order = rng.permutation(len(donors))
     donors, sizes = donors[order], donor_sizes.to_numpy()[order]
-    loads = np.zeros(n_folds)
+    fold_sizes = np.zeros(n_folds)
     assignment = {}
-    for position in np.argsort(-sizes, kind="stable"):
-        fold = int(np.argmin(loads))
-        assignment[donors[position]] = fold
-        loads[fold] += sizes[position]
+    largest_first = np.argsort(-sizes, kind="stable")
+    for donor, cell_count in zip(donors[largest_first], sizes[largest_first]):
+        fold = int(np.argmin(fold_sizes))
+        assignment[donor] = fold
+        fold_sizes[fold] += cell_count
     return assignment
-
-
 
 def as_cells_by_genes(values, n_cells, n_genes):
     values = np.asarray(values)
@@ -182,9 +181,10 @@ def build_groups(labels):
     labels = np.asarray(labels).astype(str)
     names, rows = ["All cells"], [np.ones(len(labels), dtype=np.float32)]
     for name in sorted(set(labels)):
-        if int((labels == name).sum()) >= CONFIG["ppc_min_cells_type"]:
+        in_group = labels == name
+        if int(in_group.sum()) >= CONFIG["ppc_min_cells_type"]:
             names.append(str(name))
-            rows.append((labels == name).astype(np.float32))
+            rows.append(in_group.astype(np.float32))
     return names, np.vstack(rows)
 
 
