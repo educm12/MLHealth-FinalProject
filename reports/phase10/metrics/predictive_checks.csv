@@ -1,0 +1,4 @@
+,mean_delta_ZINB_minus_NB,folds_with_lower_ZINB_error,folds
+"Gene mean, log2 error",-0.02623333333333333,3,3
+"Gene variance, log2 error",-0.0496,3,3
+"Zero fraction, absolute error",-0.0044666666666666665,3,3

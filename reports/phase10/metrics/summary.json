@@ -1,0 +1,63 @@
+{
+  "phase": 10,
+  "common_graph": {
+    "neighbors": 15,
+    "metric": "euclidean",
+    "leiden_resolution": 1.0,
+    "seed": 42
+  },
+  "sources": {
+    "mixing": {
+      "path": "reports/phase5/snapshots/donor_mixing.csv",
+      "sha256": "cffebdd3ad43e8e70f6f53404db7950221e4b300beca69fcf5fdbc01fe0c883b"
+    },
+    "preservation": {
+      "path": "reports/phase5/snapshots/label_preservation.csv",
+      "sha256": "7c2d7af2996d1291564937148cbf63889a8b882821216dc3d24e62223679f4d7"
+    },
+    "tumour": {
+      "path": "reports/phase6/snapshots/tumour_annotation_metrics.csv",
+      "sha256": "c2cc160356718ec1e04826147ffe04cf392d26cfbb9e63092852aec2c595e73d"
+    },
+    "models": {
+      "path": "reports/phase7/snapshots/representation_quality_comparison.csv",
+      "sha256": "e26d44b0459afc86dee2993daefcb09b74aaff935e3e58cfc208a4bfd3efc25a"
+    },
+    "within_donor": {
+      "path": "reports/phase6/snapshots/intrinsic_subtype_within_donor_summary.csv",
+      "sha256": "87cd581a09c65d6cd57744ff1e3cc14636be852543a344c2273e11d16b069fc0"
+    },
+    "factor_genes": {
+      "path": "reports/phase7/snapshots/factor_top_genes.csv",
+      "sha256": "ba3f0c694c77dc327cf04970428f8971355851b02b653198a7224ee2c83353c2"
+    },
+    "factor_annotations": {
+      "path": "reports/phase7/snapshots/factor_celltype_associations.csv",
+      "sha256": "8e6203190ee21f5afb8eedacee816278d6cf7713929cfe31a6498f5629b4d622"
+    },
+    "biology": {
+      "path": "reports/phase8/snapshots/differential_expression_counts.csv",
+      "sha256": "bdd0b76369c3adc3ccb72deabdfb467a698a2600b42d315b5d6bf85d6a956c96"
+    },
+    "robustness": {
+      "path": "reports/phase9/snapshots/robustness_runs.csv",
+      "sha256": "58fc9f3a5ac1ec322b1cedefff6a17023b6aa004d92c9a49f2c96cee93f58e10"
+    },
+    "predictive": {
+      "path": "reports/phase9/snapshots/predictive_checks_by_fold.csv",
+      "sha256": "1ba2ab850ea6cd654904a2eb29840c33b248d3f6e4483799720f45dc6abef0e6"
+    }
+  },
+  "model_comparison_provenance": "reports/phase7/snapshots/comparison_run.json",
+  "outputs": [
+    "figures/final_comparison.png",
+    "metrics/differential_expression.csv",
+    "metrics/donor_mixing.csv",
+    "metrics/label_preservation.csv",
+    "metrics/ldvae_interpretation.csv",
+    "metrics/model_comparison.csv",
+    "metrics/predictive_checks.csv",
+    "metrics/tumour_agreement.csv",
+    "metrics/within_donor_agreement.csv"
+  ]
+}

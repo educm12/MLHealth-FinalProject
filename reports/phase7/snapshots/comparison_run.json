@@ -1,0 +1,27 @@
+{
+  "notebook": "notebooks/07_ldvae_interpretability.ipynb",
+  "section": "Compare representation quality",
+  "input_sha256": {
+    "data/processed/breast_cancer_pca.h5ad": "6342893f75ab699035098af753634f3f11fd55fb67be8ee7e87c5b81be1c0c9d",
+    "data/processed/breast_cancer_scvi_no_batch.h5ad": "70ef38d4de57f4aed18fbedd9cb6d7b41d3d98c35e75d8fefa1e9a516dffc3a2",
+    "data/processed/breast_cancer_scvi_patient_batch.h5ad": "ca62b0cda81aab664248ffb7000f3b9d0e5d31cc770bf48dc26fd1a0e0c4b258",
+    "data/processed/breast_cancer_ldvae.h5ad": "b8037f43f167411f47a78a6c3451a0e19be97e33a2c6ced2dfdd14ce88d34007"
+  },
+  "graph": {
+    "n_neighbors": 15,
+    "metric": "euclidean",
+    "transformer": "pynndescent",
+    "leiden_resolution": 1.0,
+    "leiden_iterations": 2,
+    "seed": 42
+  },
+  "packages": {
+    "scanpy": "1.12.6",
+    "anndata": "0.13.4",
+    "numpy": "2.5.5",
+    "pynndescent": "0.7.0",
+    "igraph": "1.0.0",
+    "scikit-learn": "1.9.1"
+  },
+  "models_retrained": false
+}

@@ -9,5 +9,10 @@ data/*
 
 results/
 
+# Regenerated reports. Keep curated snapshots and the final deliverables.
+reports/phase[1-9]/metrics/
+reports/phase[1-9]/figures/
+reports/phase9/phase9_jobs.log
+
 __pycache__/
 

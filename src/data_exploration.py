@@ -6,10 +6,10 @@ from scipy import sparse
 
 
 def inspect_matrix(matrix, gene_metadata, cell_names, chunk_size=1024):
-    """Check every stored value and compute per-cell QC with bounded memory.
+    """Read the matrix in blocks and calculate QC for each cell.
 
-    Integer values are evidence of counts, not proof of biological provenance.
-    The histogram covers positive entries after log1p; zeros are reported separately.
+    We check whether the values are consistent with counts. The histogram
+    uses log1p on positive entries, and the summary gives the zero fraction.
     """
     n_cells, n_genes = matrix.shape
     totals = np.zeros(n_cells, dtype=np.float64)
@@ -42,12 +42,13 @@ def inspect_matrix(matrix, gene_metadata, cell_names, chunk_size=1024):
             detected[start:stop] = np.count_nonzero(block > 0, axis=1)
         totals[start:stop] = np.asarray(block.sum(axis=1)).ravel()
         mito_totals[start:stop] = np.asarray(block[:, mito_mask].sum(axis=1)).ravel()
-        finite &= bool(np.isfinite(values).all())
+        finite_mask = np.isfinite(values)
+        block_is_finite = bool(finite_mask.all())
+        finite &= block_is_finite
         nonnegative &= bool((values >= 0).all())
-        integer_like &= bool(np.isfinite(values).all() and
-                             np.all(np.abs(values - np.rint(values)) <= 1e-6))
+        integer_like &= block_is_finite and bool(np.all(np.abs(values - np.rint(values)) <= 1e-6))
         nonzero += int(np.count_nonzero(values))
-        valid = values[np.isfinite(values)]
+        valid = values[finite_mask]
         if valid.size:
             minimum = min(minimum, float(valid.min()))
             maximum = max(maximum, float(valid.max()))
