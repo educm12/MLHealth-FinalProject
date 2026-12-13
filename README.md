@@ -52,8 +52,8 @@ The processed atlas is published with [Wu et al. (2021)](https://www.nature.com/
 - [06_clustering_evaluation.ipynb](notebooks/06_clustering_evaluation.ipynb): full-atlas and malignant-cell clustering, subtype agreement, donor recurrence and exploratory markers.
 - [07_ldvae_interpretability.ipynb](notebooks/07_ldvae_interpretability.ipynb): LDVAE decoder loadings and comparison with PCA and scVI.
 - [08_biological_analysis.ipynb](notebooks/08_biological_analysis.ipynb): differential expression with donors as replicates, comparison of three methods, marker panels, gene-set enrichment and a random donor-label diagnostic.
-- [09_robustness_generative_checks_isolated.ipynb](notebooks/09_robustness_generative_checks_isolated.ipynb): robustness grid and negative binomial versus zero-inflated negative binomial predictive checks. Its heavy steps run in `notebooks/phase9_worker.py` (see Phase 9).
-- `notebooks/phase9_worker.py`: training, clustering, HVG reselection and predictive-check code that the Phase 9 notebook runs in separate Python processes.
+- [09_robustness_generative_checks_isolated.ipynb](notebooks/09_robustness_generative_checks_isolated.ipynb): robustness grid and negative binomial versus zero-inflated negative binomial predictive checks.
+- [`src/phase9_worker.py`](src/phase9_worker.py): training, clustering, HVG reselection and predictive checks for the Phase 9 notebook.
 - `src/data_exploration.py`: expression-matrix inspection and cell QC.
 - `src/preprocessing.py`: gene-detection counts and input-validation helpers.
 - `src/evaluation.py`: ARI and NMI clustering scores.
@@ -218,7 +218,7 @@ Neither likelihood describes the data well. The 95% predictive intervals cover o
 
 #### Why Phase 9 uses a separate Python file
 
-Training many scVI models, reclustering and sampling predictive replicates inside the notebook process crashed the Jupyter kernel on our machine. [`notebooks/phase9_worker.py`](notebooks/phase9_worker.py) now runs those steps in separate Python processes, with the last lines of a failed job reported in the notebook and full job output in `reports/phase9/phase9_jobs.log`. Finished jobs are reused when both their input fingerprints and settings match. `THREADS` controls the worker's CPU threads and defaults to 1. Keep the notebook, worker and `src/` in their repository locations.
+Training many scVI models, reclustering and sampling predictive replicates inside the notebook process crashed the Jupyter kernel on our machine. The notebook runs those steps in separate Python processes using `python -m src.phase9_worker` from the repository root. The last lines of a failed job appear in the notebook, and full job output is written to `reports/phase9/phase9_jobs.log`. Finished jobs are reused when both their input fingerprints and settings match. `THREADS` controls the worker's CPU threads and defaults to 1.
 
 #### Reproduce the Phase 9 results
 
