@@ -1,0 +1,4 @@
+fold,cells,delta_median_abs_log2_mean,delta_median_abs_log2_var,delta_mae_zero,delta_abs_bias_zero,delta_coverage_zero
+0,32922,-0.0329,-0.0653,-0.0039,-0.0072,0.0182
+1,32903,-0.0139,-0.0123,-0.0054,-0.0084,0.0300
+2,32557,-0.0319,-0.0712,-0.0041,-0.0091,0.0491

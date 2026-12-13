@@ -2,7 +2,7 @@
 
 We study the Wu et al. (2021) breast cancer atlas to compare PCA, scVI and LDVAE in terms of cell types, patient effects and interpretability. Our project uses Python and Jupyter notebooks, following Project 2 in `mlhc_projects.pdf`.
 
-**Phases 1-5, 8 and 9 are completed.** We update this README after each phase.
+**Phases 1–9 have run results.** The final comparison in Phase 10 is still planned.
 
 ## Research questions
 
@@ -14,7 +14,26 @@ We address three questions from [Project 2](mlhc_projects.pdf#page=6).
 
 ## Files and outputs
 
+### Set up Jupyter
+
+From the repository root, create a Python 3.12 environment. The default installation is suitable for the CPU workflow. For an NVIDIA run, install the matching [PyTorch build](https://docs.pytorch.org/get-started/locally/) in the same environment first.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m jupyterlab
+```
+
+In Windows PowerShell, create the environment with `py -3.12 -m venv .venv` and activate it with `.venv\Scripts\Activate.ps1`. Select the `.venv` interpreter in Jupyter or VS Code. Reference runs report the package versions they used. Retraining on a different device or package version can change clustering scores.
+
 ### Data
+
+The processed atlas is published with [Wu et al. (2021)](https://www.nature.com/articles/s41588-021-00911-1) and listed in the [authors' data catalogue](https://www.swarbricklab.com/data-and-code-access). For exact reproduction, obtain the team's reference `.h5ad` from a teammate or the existing private Kaggle dataset using your own access. Check that the copy is 847,792,908 bytes and has the SHA-256 below. Other releases of the atlas can differ in genes, annotations or layout. Git ignores the data and model directories.
+
+```text
+5a91ae49f317b3d693efb7837335338fed76a81684c890506f879735597dc9c2
+```
 
 - `data/breast_cancer.h5ad`: original atlas, kept unchanged.
 - `data/processed/breast_cancer_filtered_counts.h5ad`: counts after cell and gene filtering, including non-HVG genes.
@@ -30,6 +49,8 @@ We address three questions from [Project 2](mlhc_projects.pdf#page=6).
 - [03_pca_baseline.ipynb](notebooks/03_pca_baseline.ipynb): PCA, clustering and annotation agreement.
 - [04_scvi_no_batch.ipynb](notebooks/04_scvi_no_batch.ipynb): reference scVI model without patient-batch correction, training diagnostics and clustering evaluation.
 - [05_patient_integration.ipynb](notebooks/05_patient_integration.ipynb): donor-conditioned scVI and comparison of donor mixing and annotation preservation.
+- [06_clustering_evaluation.ipynb](notebooks/06_clustering_evaluation.ipynb): full-atlas and malignant-cell clustering, subtype agreement, donor recurrence and exploratory markers.
+- [07_ldvae_interpretability.ipynb](notebooks/07_ldvae_interpretability.ipynb): LDVAE decoder loadings and comparison with PCA and scVI.
 - [08_biological_analysis.ipynb](notebooks/08_biological_analysis.ipynb): differential expression with donors as replicates, comparison of three methods, marker panels, gene-set enrichment and a random donor-label diagnostic.
 - [09_robustness_generative_checks_isolated.ipynb](notebooks/09_robustness_generative_checks_isolated.ipynb): robustness grid and negative binomial versus zero-inflated negative binomial predictive checks. Its heavy steps run in `notebooks/phase9_worker.py` (see Phase 9).
 - `notebooks/phase9_worker.py`: training, clustering, HVG reselection and predictive-check code that the Phase 9 notebook runs in separate Python processes.
@@ -42,13 +63,17 @@ We address three questions from [Project 2](mlhc_projects.pdf#page=6).
 
 - [Phase 4 report files](reports/phase4/): recorded run configuration, aggregate metrics, training history, cluster composition and figures.
 - [Phase 5 report files](reports/phase5/): training history, donor mixing, annotation preservation, clustering agreement, UMAP panels and run settings.
-- [Phase 8 report files](reports/phase8/): DE tables for each method, method agreement, threshold sensitivity, leave-one-donor-out stability, panel recovery, enrichment results, the random donor-label experiment, the summary figure and run settings.
-- [Phase 9 report files](reports/phase9/): robustness runs, Leiden resolution tables, predictive-check tables by fold, gene, expression level and cell type, two figures, the job log and run settings.
+- [Phase 6 snapshots](reports/phase6/snapshots/): saved atlas and tumour clustering tables and two tumour UMAPs.
+- [Phase 7 snapshots](reports/phase7/snapshots/): saved decoder-loading figure.
+- [Phase 8 snapshots](reports/phase8/snapshots/): saved differential expression counts and summary figure.
+- [Phase 9 snapshots](reports/phase9/snapshots/): saved robustness and predictive-check tables and figures.
 - `results/figures/`: exploration, preprocessing, PCA and scVI figures.
 - `results/metrics/`: CSV tables and JSON summaries with settings and results for each phase.
 - `results/models/pca_parameters.npz`: PCA components, gene means and explained variance.
 - `requirements.txt`: direct dependencies
 - `mlhc_projects.pdf`: course project description.
+
+The snapshots for phases 6–9 are selected displays recovered from the committed notebooks. CSV snapshots retain the precision displayed there. The complete machine-generated tables and figures are written by the notebooks.
 
 ## Phases
 
@@ -98,7 +123,7 @@ This answers the major-cell-type part of question (b). Phase 6 will test whether
 #### Reproduce the Phase 4 tables and figures
 
 1. Open [04_scvi_no_batch.ipynb](notebooks/04_scvi_no_batch.ipynb) in Google Colab. Select a CPU runtime to match the reported run. The notebook also supports CUDA.
-2. Obtain the same `breast_cancer.h5ad` atlas file used in Phase 2. Upload it to `/content/data/breast_cancer.h5ad`, or use the notebook's Kaggle download if your account has access to that dataset. The notebook checks the file size and SHA-256 digest.
+2. Prefer the already validated `breast_cancer_hvg.h5ad` from Phase 2. In Colab, place it at `/content/mlhealth_phase4/data/processed/breast_cancer_hvg.h5ad`. In Jupyter, put it in `data/processed/`. The notebook then skips Kaggle and full-atlas preprocessing. To build it from scratch, put the reference atlas at `/content/data/breast_cancer.h5ad` (Colab) or `data/breast_cancer.h5ad` (local). Kaggle download in Colab is optional and requires your own access. If the kernel exits during atlas preparation, retry with the preprocessed file in a fresh runtime.
 3. Run the setup, input preparation, full training and evaluation cells. The three-epoch CPU test is optional. Evaluation writes the CSV and JSON files to `/content/mlhealth_phase4/results/metrics/` and the PNGs to `/content/mlhealth_phase4/results/figures/`.
 
 The reference environment and training settings are recorded in the [run summary](reports/phase4/scvi_no_batch_summary.json). The committed results include the [training history](reports/phase4/scvi_no_batch_training_history.csv), [training curve](reports/phase4/scvi_no_batch_training.png), [clustering metrics](reports/phase4/scvi_no_batch_clustering_metrics.csv), [cluster composition](reports/phase4/scvi_no_batch_cluster_celltype_counts.csv) and [UMAP panels](reports/phase4/scvi_no_batch_umap.png). The notebook's optional export cell packages the processed data, model and results for local use.
@@ -117,15 +142,15 @@ Run [05_patient_integration.ipynb](notebooks/05_patient_integration.ipynb) from 
 
 The [corrected UMAP](reports/phase5/umap_patient_batch.png) shows the same 30,000 cells coloured by major cell type, donor, Leiden cluster and clinical subtype. The donor panel complements the quantitative mixing results.
 
-## Phase 6 - Clustering evaluation (planned)
+## Phase 6 - Clustering evaluation
 
-To complete question (b), we will compare the saved representations using the same neighbour and Leiden settings. We will quantify agreement with major and finer author cell-type annotations using ARI, NMI and cluster composition. Within the annotated malignant epithelial compartment, we will rebuild the graph and cluster without using cell-state or subtype labels.
+To address question (b), we compared the saved representations against the major and fine cell annotations using ARI, NMI and cluster composition. For malignant epithelial cells, we rebuilt the graph and clustered without using the cell-state or subtype labels. We compared the clusters with the intrinsic subtypes and examined donor composition and exploratory marker genes.
 
-After clustering, we will compare the tumour clusters with the authors' single-cell intrinsic subtype labels where those labels can be matched to the atlas. We will report label coverage and cluster composition by donor. Marker programmes and recurrence across patients will help us assess whether clusters capture shared states or mainly reflect individual tumours. The patient-level clinical subtype provides context for this analysis.
+Run [06_clustering_evaluation.ipynb](notebooks/06_clustering_evaluation.ipynb) with the Phase 2 HVG input and the Phase 3–5 embeddings saved in `data/processed/`. It writes the clustering, annotation, donor and marker tables and figures to `reports/phase6/`.
 
-## Phase 7 - LDVAE interpretability (planned)
+## Phase 7 - LDVAE interpretability
 
-We plan to train LDVAE and inspect its linear decoder loadings. We will look at the genes associated with each latent dimension and how those dimensions relate to the annotated cell types. We will compare its representation and gene loadings with PCA and scVI, discussing the trade-off between interpretability and representation quality.
+We fitted LDVAE and examined its linear decoder loadings, the associations between factors and annotations, and the clustering compared with PCA and scVI. Run [07_ldvae_interpretability.ipynb](notebooks/07_ldvae_interpretability.ipynb) using the same Phase 2–5 inputs. It reuses the Phase 3 PCA loadings and writes the LDVAE figures and metrics to `reports/phase7/`.
 
 ## Phase 8 - Biological analysis (completed)
 
@@ -149,16 +174,16 @@ A contrast is only testable when enough donors carry more than one call. When it
 Significant genes at FDR 0.05 and |log2 fold change| above 0.5. The cell-level and scVI tests use the 2,000 HVGs, the pseudobulk test uses about 14,000 genes.
 
 - **Cell-level tests are not safe with patients as replicates.** When we split the donors at random into two meaningless groups (ten times), the cell-level test called **814 genes on average (40.7% of the 2,000 tested)** and the donor-level pseudobulk test **0.1**. The long lists of significant genes therefore describe patients as much as subtypes.
-- **The positive control works.** In the T-cell contrast, five of six canonical markers (CD3D, CD3E, CD3G, CD2, TRAC, IL7R) were among the top 50 genes for the cell-level test and for scVI, and four of six for the pseudobulk test.
-- **scVI is limited by patient heterogeneity.** No gene passed its FDR rule in any subtype, even with a smaller `delta`. The highest posterior probability of differential expression was 0.94 (Basal), 0.85 (Her2), 0.91 (LumA) and 0.84 (LumB), which cannot reach a 5% FDR. We therefore compare the methods through their top-ranked genes. The top 50 genes of the cell-level test and the pseudobulk test overlap little (median Jaccard index 0.05).
-- **Known biology.** Ranked by log2 fold change, the pseudobulk test recovered **10 of 18 proliferation genes in LumB** (1 of 18 when ranked by its t-statistic). It did not recover the basal panel (0 of 10) or the HER2-amplicon panel (0 of 7). The paired test compares cells of different calls inside the same tumour, whereas the marker panels describe differences between tumours, so the two answer different questions. Gene-set enrichment on the pseudobulk statistics (MSigDB Hallmark) agreed with the biology: E2F targets and the G2-M checkpoint were higher in LumB (normalized enrichment score 4.12 and 3.71) and lower in Basal (-3.80 and -3.54), and epithelial-mesenchymal transition was higher in Basal (2.86). Twenty of the 28 subtype-programme pairs for the seven programmes named in our proposal reached FDR below 0.05.
+- **T-cell positive control.** The top 50 genes recovered one of six canonical markers for the cell-level test, zero for scVI and four for the paired pseudobulk test in the current notebook.
+- **Agreement between methods.** No scVI gene passed its FDR rule in any subtype. The significant sets from the cell-level and pseudobulk tests showed little overlap on the shared genes (Jaccard index 0.000–0.023 across the four contrasts).
+- **Known biology.** The top 50 pseudobulk genes recovered one of 18 proliferation genes in LumB. The paired test targets within-tumour contrasts, whereas the marker panels characterize differences between tumours. Hallmark enrichment on the pseudobulk statistics found 20 subtype–programme pairs with FDR below 0.05 among the seven programmes of interest.
 - **Stability.** Removing one donor at a time changed the top 50 genes of the pseudobulk test noticeably: the median Jaccard index with the full list was 0.43 (Basal), 0.41 (Her2), 0.52 (LumA) and 0.69 (LumB), with minimum values of 0.28, 0.18, 0.33 and 0.56.
 
 These are exploratory results from 20 donors, most of whom carry mostly one call, and the subtype calls are close to patient labels. We do not claim validated biology. The 2,000 HVGs were selected with all donors, and the scVI model is a single fit.
 
 #### Reproduce the Phase 8 results
 
-Run [08_biological_analysis.ipynb](notebooks/08_biological_analysis.ipynb) from the project root or the notebooks folder after Phase 2. It needs `data/processed/breast_cancer_hvg.h5ad` and the all-gene count snapshot, which it rebuilds from `data/breast_cancer.h5ad` if it is missing. It loads a saved scVI model only when it was trained on the same 2,000 genes. Otherwise it trains one with the Phase 4 settings (about 40 minutes on a CPU) and records this in the run summary. Gene-set enrichment is optional and needs `gseapy` and an internet connection. If the Phase 7 loadings are available, the notebook also compares them with the DE genes. Results are written to [`reports/phase8/`](reports/phase8/).
+Run [08_biological_analysis.ipynb](notebooks/08_biological_analysis.ipynb) from the project root or the notebooks folder after Phase 2. It needs `data/processed/breast_cancer_hvg.h5ad` and the all-gene count snapshot, which it rebuilds from `data/breast_cancer.h5ad` if it is missing. It loads a saved scVI model only when it was trained on the same 2,000 genes. Otherwise it trains one with the Phase 4 settings (about 40 minutes on a CPU) and records this in the run summary. Gene-set enrichment requires `gseapy` and access to the Hallmark gene-set library. If the Phase 7 loadings are available, the notebook also compares them with the DE genes. Results are written to `reports/phase8/`.
 
 The cell-level test is implemented gene by gene instead of with scanpy's `rank_genes_groups`, because that function crashed our Jupyter kernel on the full set of cells.
 
@@ -193,11 +218,13 @@ Neither likelihood describes the data well. The 95% predictive intervals cover o
 
 #### Why Phase 9 uses a separate Python file
 
-Training many scVI models, reclustering and sampling predictive replicates inside the notebook process **crashed the Jupyter kernel** on our machine. To avoid this, all heavy steps live in [`notebooks/phase9_worker.py`](notebooks/phase9_worker.py) and run, one at a time, in a fresh Python process started from the notebook: the HVG reselection, each training run of the grid, the Leiden resolution analysis, the smoke test, and every fold-and-likelihood pair of the predictive checks. The notebook itself only loads light libraries and never imports `torch`, `scvi` or `scanpy`, so a failing job cannot take the kernel down. Each finished job writes its results to disk and is skipped the next time we run the notebook, so an interrupted run resumes where it stopped. The output of each job is written to `reports/phase9/phase9_jobs.log`, and the number of threads is set at the top of the notebook (`THREADS`; use 1 if a job ends with a segmentation fault). The notebook and the worker must stay in the same folder.
+Training many scVI models, reclustering and sampling predictive replicates inside the notebook process crashed the Jupyter kernel on our machine. [`notebooks/phase9_worker.py`](notebooks/phase9_worker.py) now runs those steps in separate Python processes, with the last lines of a failed job reported in the notebook and full job output in `reports/phase9/phase9_jobs.log`. Finished jobs are reused when both their input fingerprints and settings match. `THREADS` controls the worker's CPU threads and defaults to 1. Keep the notebook, worker and `src/` in their repository locations.
 
 #### Reproduce the Phase 9 results
 
-Run [09_robustness_generative_checks_isolated.ipynb](notebooks/09_robustness_generative_checks_isolated.ipynb) from the project root or the notebooks folder with the Phase 2 HVG and count files and the Phase 3 PCA file. The notebook needs `phase9_worker.py` in the same folder. The grid (ten models, about nine minutes each on a laptop CPU) and the predictive checks (six models) take a few hours in total. The switches `RUN_GRID` and `RUN_PPC` run one part at a time. Tables and figures are written to [`reports/phase9/`](reports/phase9/) and the trained latents and models to `results/models/`.
+Run [09_robustness_generative_checks_isolated.ipynb](notebooks/09_robustness_generative_checks_isolated.ipynb) from the project root or the notebooks folder. Both parts need the Phase 2 HVG file. Part A also needs the Phase 2 full count snapshot and uses the Phase 3 PCA file for the resolution comparison. Set `RUN_GRID` and `RUN_PPC` to select the parts to execute. The grid (ten models, about nine minutes each on a laptop CPU) and the predictive checks (six models) take a few hours in total. Tables and figures are written to `reports/phase9/` and the trained latents and models to `results/models/`.
+
+Use `reports/phase9/metrics/phase9_robustness_runs_current.csv` for the grid's current runs. The notebook keeps a separate cache of prior runs. Part A and Part B write separate summaries, `phase9_grid_summary.json` and `phase9_ppc_summary.json`, in the same metrics folder.
 
 ## Phase 10 - Final comparison (planned)
 

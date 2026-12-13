@@ -1,17 +1,22 @@
 """Heavy steps of Phase 9. The notebook runs each one in its own Python process,
 so a crash or a memory leak cannot take the Jupyter kernel down."""
 import gc
+import hashlib
 import json
 import os
 import sys
 import warnings
+from functools import lru_cache
 from pathlib import Path
 from time import perf_counter
 
-# One thread per numerical library, set before importing them. This is the setup Phase 8 trained
-# with on our Mac; with several threads PyTorch ended with a segmentation fault (code -11).
-for _variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMBA_NUM_THREADS"):
-    os.environ[_variable] = os.environ.get("PHASE9_THREADS", "1")
+# Configure threads inside the worker process, before importing numerical libraries.
+if __name__ == "__main__":
+    thread_count = int(os.environ.get("PHASE9_THREADS", "1"))
+    if thread_count < 1:
+        raise ValueError("PHASE9_THREADS must be a positive integer.")
+    for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMBA_NUM_THREADS"):
+        os.environ[variable] = str(thread_count)
 
 import anndata as ad
 import numpy as np
@@ -60,16 +65,12 @@ CONFIG = {
 }
 EXPECTED_SHAPE = (98_382, 2_000)
 TARGET_SUM = 10_000
-RUN_GRID = True   # Part A: train the robustness grid (finished runs are reused).
-RUN_PPC = True    # Part B: train NB and ZINB on donor folds and run the predictive checks.
-
-for directory in (METRICS, FIGURES, LATENT_DIR, PPC_MODELS):
-    directory.mkdir(parents=True, exist_ok=True)
 N_HVG = EXPECTED_SHAPE[1]
 LIKELIHOODS = ("nb", "zinb")
 LABELS = {"celltype_major": "major"}
 RUNS_CSV = METRICS / "phase9_robustness_runs.csv"
 BASELINE_ID = f"seed_{SEED}"
+HVG_SIGNATURE_PATH = METRICS / "phase9_hvg_signature.json"
 base = {"n_latent": CONFIG["n_latent"], "n_hvg": N_HVG, "batch_key": None}
 runs = [dict(run_id=f"seed_{seed}", factor="seed", level=str(seed), seed=seed, **base)
         for seed in CONFIG["grid_seeds"]]
@@ -93,10 +94,43 @@ def load_input():
     return adata
 
 
+@lru_cache(maxsize=32)
+def _file_sha256(path, size, modified_ns):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def input_sha256(path):
+    stat = path.stat()
+    return _file_sha256(path, stat.st_size, stat.st_mtime_ns)
+
+
+def hvg_signature():
+    return json.dumps({
+        "hvg_input_sha256": input_sha256(HVG_PATH),
+        "counts_input_sha256": input_sha256(COUNTS_PATH),
+        "sizes": sorted(set(CONFIG["grid_hvg"]) | {N_HVG}),
+        "selection": {"target_sum": TARGET_SUM, "flavor": "seurat", "batch_key": "donor_id"},
+    }, sort_keys=True)
+
+
+def hvg_ready():
+    return (
+        HVG_SIGNATURE_PATH.is_file()
+        and HVG_SIGNATURE_PATH.read_text(encoding="utf-8") == hvg_signature()
+        and all((METRICS / f"phase9_hvg_{size}_genes.csv").is_file()
+                for size in {*CONFIG["grid_hvg"], N_HVG})
+    )
+
+
 def part_signature():
-    keys = ("seed", "n_latent", "max_epochs", "train_size", "batch_size", "early_stopping_patience",
-            "ppc_folds", "ppc_replicates", "ppc_min_cells_type", "ppc_min_gene_mean")
-    return json.dumps({key: CONFIG[key] for key in keys}, sort_keys=True)
+    keys = ("seed", "layer", "n_latent", "max_epochs", "train_size", "batch_size",
+            "early_stopping_patience", "ppc_folds", "ppc_replicates", "ppc_min_cells_type",
+            "ppc_min_gene_mean", "ppc_chunk", "ppc_batch_size")
+    return json.dumps({
+        **{key: CONFIG[key] for key in keys},
+        "hvg_input_sha256": input_sha256(HVG_PATH),
+    }, sort_keys=True)
 
 
 def assign_donor_folds(donor_sizes, n_folds, seed):
@@ -251,17 +285,10 @@ def import_models():
     scvi.settings.seed = SEED
     threads = int(os.environ.get("OMP_NUM_THREADS", "4"))
     torch.set_num_threads(threads)
-    try:
-        from scanpy.neighbors import _connectivity
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from src.neighbors import ensure_contiguous_umap_neighbors
 
-        original = _connectivity.umap
-
-        def contiguous(knn_indices, knn_dists, *args, **kwargs):
-            return original(np.ascontiguousarray(knn_indices), np.ascontiguousarray(knn_dists), *args, **kwargs)
-
-        _connectivity.umap = contiguous
-    except (ImportError, AttributeError):
-        pass
+    ensure_contiguous_umap_neighbors()
 
     # Older scanpy calls d.getnnz(), which the csr_array of newer scipy does not have.
     try:
@@ -339,13 +366,24 @@ def run_signature(run):
     settings = {key: run[key] for key in ("seed", "n_latent", "n_hvg", "batch_key")}
     settings.update({key: CONFIG[key] for key in (
         "max_epochs", "train_size", "batch_size", "early_stopping_patience", "gene_likelihood",
-        "n_neighbors", "leiden_resolution")})
+        "layer", "n_neighbors", "metric", "neighbor_search", "leiden_resolution",
+        "leiden_iterations")})
+    settings["hvg_input_sha256"] = input_sha256(HVG_PATH)
+    if run["n_hvg"] != N_HVG:
+        settings["counts_input_sha256"] = input_sha256(COUNTS_PATH)
+        settings["selected_genes_sha256"] = input_sha256(
+            METRICS / f"phase9_hvg_{run['n_hvg']}_genes.csv"
+        )
     return json.dumps(settings, sort_keys=True)
 def train_or_load(name, train_data, likelihood, seed):
     directory = PPC_MODELS / name
     settings = json.dumps({
         "likelihood": likelihood, "seed": seed, "cells": int(train_data.n_obs),
-        **{key: CONFIG[key] for key in ("n_latent", "max_epochs", "train_size", "batch_size",
+        "hvg_input_sha256": input_sha256(HVG_PATH),
+        "train_cells_sha256": hashlib.sha256(
+            "\n".join(train_data.obs_names).encode("utf-8")
+        ).hexdigest(),
+        **{key: CONFIG[key] for key in ("layer", "n_latent", "max_epochs", "train_size", "batch_size",
                                          "early_stopping_patience")},
     }, sort_keys=True)
     scvi.model.SCVI.setup_anndata(train_data, layer=CONFIG["layer"])
@@ -379,7 +417,7 @@ def hvg_job():
         raise ValueError("The count snapshot and the HVG input must contain the same cells in the same order.")
     gene_ids = full.var_names.astype(str)
     cached = {size: METRICS / f"phase9_hvg_{size}_genes.csv" for size in sizes}
-    if not all(path.is_file() for path in cached.values()):
+    if not hvg_ready():
         sc.pp.normalize_total(full, target_sum=TARGET_SUM, exclude_highly_expressed=False)
         sc.pp.log1p(full)
         for size in sizes:
@@ -387,6 +425,7 @@ def hvg_job():
                                         batch_key="donor_id", subset=False)
             chosen = gene_ids[full.var["highly_variable"].to_numpy()]
             pd.DataFrame({"gene": chosen}).to_csv(cached[size], index=False)
+        HVG_SIGNATURE_PATH.write_text(hvg_signature(), encoding="utf-8")
     saved = set(adata.var_names.astype(str))
     rebuilt = set(pd.read_csv(cached[size_baseline])["gene"].astype(str))
     print(f"Reselected {size_baseline} HVGs overlap the saved Phase 2 list by "
@@ -550,9 +589,11 @@ def ppc_job(fold, likelihood):
 JOBS = {"hvg": hvg_job, "grid": grid_job, "leiden": leiden_job, "smoke": smoke_job, "ppc": ppc_job}
 
 if __name__ == "__main__":
+    for directory in (METRICS, FIGURES, LATENT_DIR, PPC_MODELS):
+        directory.mkdir(parents=True, exist_ok=True)
     import_models()
     if len(sys.argv) < 2 or sys.argv[1] not in JOBS:
         raise SystemExit(f"Usage: python phase9_worker.py {{{'|'.join(JOBS)}}} [arguments]. "
                          "Normally the notebook runs this file.")
-    print(f"Job {sys.argv[1:]} on {device_name}", flush=True)
+    print(f"Job {sys.argv[1:]} on {device_name} with {thread_count} CPU thread(s)", flush=True)
     JOBS[sys.argv[1]](*sys.argv[2:])

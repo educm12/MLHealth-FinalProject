@@ -4,6 +4,20 @@ import numpy as np
 from scipy import sparse
 
 
+def read_sparse_selection(matrix, columns, *, row_mask=None, chunk_size=1024):
+    """Read selected rows and columns without a full-width intermediate slice."""
+    blocks = []
+    for start in range(0, matrix.shape[0], chunk_size):
+        stop = min(start + chunk_size, matrix.shape[0])
+        block_mask = slice(None) if row_mask is None else row_mask[start:stop]
+        if row_mask is not None and not block_mask.any():
+            continue
+        blocks.append(sparse.csr_matrix(matrix[start:stop])[block_mask, :][:, columns])
+    if not blocks:
+        raise ValueError("No cells remain after row selection. Check the input and QC thresholds.")
+    return sparse.vstack(blocks, format="csr")
+
+
 def count_gene_detection(matrix, cell_mask, chunk_size=1024):
     """Count cells expressing each gene, using only cells that pass QC."""
     detected = np.zeros(matrix.shape[1], dtype=np.int64)

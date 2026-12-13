@@ -1,0 +1,13 @@
+contrast,method,tested_genes,significant,significant_shared,up_shared
+Basal,Wilcoxon,2000,1244,1244,975
+Basal,scVI,2000,0,0,0
+Basal,Pseudobulk,14254,1,0,0
+Her2,Wilcoxon,2000,997,997,271
+Her2,scVI,2000,0,0,0
+Her2,Pseudobulk,14169,0,0,0
+LumA,Wilcoxon,2000,1276,1276,198
+LumA,scVI,2000,0,0,0
+LumA,Pseudobulk,13920,3,1,1
+LumB,Wilcoxon,2000,890,890,197
+LumB,scVI,2000,0,0,0
+LumB,Pseudobulk,14404,287,41,20

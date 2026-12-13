@@ -1,0 +1,13 @@
+representation,annotation,cells_evaluated,reference_labels,clusters,ARI,NMI,donor_ARI_same_cells,donor_NMI_same_cells,ARI_minus_donor,NMI_minus_donor
+PCA,calls,24474,4,23,0.2133,0.3983,0.5828,0.7234,-0.3695,-0.3251
+PCA,gene_module,24474,7,23,0.1262,0.2636,0.5828,0.7234,-0.4565,-0.4598
+PCA,subtype,24474,3,23,0.1536,0.4205,0.5828,0.7234,-0.4292,-0.3029
+PCA,donor_id,24474,20,23,0.5828,0.7234,NaN,NaN,NaN,NaN
+scVI,calls,24474,4,28,0.2401,0.4310,0.8188,0.9161,-0.5786,-0.4850
+scVI,gene_module,24474,7,28,0.1475,0.2838,0.8188,0.9161,-0.6713,-0.6322
+scVI,subtype,24474,3,28,0.1747,0.4593,0.8188,0.9161,-0.6440,-0.4568
+scVI,donor_id,24474,20,28,0.8188,0.9161,NaN,NaN,NaN,NaN
+scVI + donor,calls,24474,4,26,0.1756,0.3524,0.4367,0.6337,-0.2611,-0.2813
+scVI + donor,gene_module,24474,7,26,0.1480,0.2960,0.4367,0.6337,-0.2887,-0.3377
+scVI + donor,subtype,24474,3,26,0.1175,0.3371,0.4367,0.6337,-0.3192,-0.2966
+scVI + donor,donor_id,24474,20,26,0.4367,0.6337,NaN,NaN,NaN,NaN
