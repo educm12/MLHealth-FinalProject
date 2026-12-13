@@ -285,8 +285,7 @@ def import_models():
     scvi.settings.seed = SEED
     threads = int(os.environ.get("OMP_NUM_THREADS", "4"))
     torch.set_num_threads(threads)
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from src.neighbors import ensure_contiguous_umap_neighbors
+    from .neighbors import ensure_contiguous_umap_neighbors
 
     ensure_contiguous_umap_neighbors()
 
@@ -589,11 +588,11 @@ def ppc_job(fold, likelihood):
 JOBS = {"hvg": hvg_job, "grid": grid_job, "leiden": leiden_job, "smoke": smoke_job, "ppc": ppc_job}
 
 if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] not in JOBS:
+        raise SystemExit(f"Usage: python -m src.phase9_worker {{{'|'.join(JOBS)}}} "
+                         "[arguments]. Normally the notebook runs this module.")
     for directory in (METRICS, FIGURES, LATENT_DIR, PPC_MODELS):
         directory.mkdir(parents=True, exist_ok=True)
     import_models()
-    if len(sys.argv) < 2 or sys.argv[1] not in JOBS:
-        raise SystemExit(f"Usage: python phase9_worker.py {{{'|'.join(JOBS)}}} [arguments]. "
-                         "Normally the notebook runs this file.")
     print(f"Job {sys.argv[1:]} on {device_name} with {thread_count} CPU thread(s)", flush=True)
     JOBS[sys.argv[1]](*sys.argv[2:])
